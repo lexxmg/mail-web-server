@@ -1,0 +1,93 @@
+name: roundcube-mail
+
+services:
+  db:
+    image: mariadb:10.6
+    container_name: roundcube_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: roundcube_db
+      MYSQL_USER: roundcube_user
+      MYSQL_PASSWORD: roundcube
+    volumes:
+      # Сохранение данных базы данных вне контейнера
+      - ./data/mysql:/var/lib/mysql
+    networks:
+      - roundcube_network
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  roundcube:
+    image: roundcube/roundcubemail:latest
+    container_name: roundcube
+    restart: unless-stopped
+    ports:
+      - "8587:80" # Веб-интерфейс будет доступен по адресу http://localhost:8587
+    environment:
+      # Настройки подключения к базе данных
+      ROUNDCUBEMAIL_DB_TYPE: mysql
+      ROUNDCUBEMAIL_DB_HOST: db
+      ROUNDCUBEMAIL_DB_USER: roundcube_user
+      ROUNDCUBEMAIL_DB_PASSWORD: roundcube
+      ROUNDCUBEMAIL_DB_NAME: roundcube_db
+
+      # Настройки IMAP сервера (входящая почта)
+      ROUNDCUBEMAIL_DEFAULT_HOST: "mail.stalco.ru"
+      ROUNDCUBEMAIL_DEFAULT_PORT: 143  # стандартный порт для IMAP без SSL
+      ROUNDCUBEMAIL_IMAP_SSL: false    # без SSL шифрования
+      
+      # Настройки SMTP сервера (исходящая почта)
+      ROUNDCUBEMAIL_SMTP_SERVER: "mail.stalco.ru"
+      ROUNDCUBEMAIL_SMTP_PORT: 25
+      ROUNDCUBEMAIL_SMTP_USER: "%u"    # будет подставлять bolid@stalco.ru
+      ROUNDCUBEMAIL_SMTP_PASS: "%p"    # будет подставлять пароль пользователя
+      ROUNDCUBEMAIL_SMTP_SSL: tls      # TLS шифрование для порта 587
+      
+    volumes:
+      # Сохранение логов и настроек вне контейнера
+      - ./data/logs:/var/www/html/logs
+      - ./data/config:/var/www/html/config
+      - ./data/attachments:/var/www/html/attachments
+    networks:
+      - roundcube_network
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      start_period: 30s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: roundcube_phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8081:80" # phpMyAdmin будет доступен по адресу http://localhost:8081
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: root
+      UPLOAD_LIMIT: 128M
+    networks:
+      - roundcube_network
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      start_period: 20s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  roundcube_network:
+    driver: bridge
