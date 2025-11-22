@@ -35,3 +35,18 @@ Temporary Items
 *.icloud
 
 # End of https://www.toptal.com/developers/gitignore/api/macos
+
+
+data/
+
+# Игнорировать временные файлы
+*.tmp
+*.log
+
+# Игнорировать файлы окружения
+.env
+*.env
+
+# Игнорировать backup файлы
+*.bak
+*.backup
