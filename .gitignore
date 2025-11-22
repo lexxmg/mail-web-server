@@ -38,6 +38,8 @@ Temporary Items
 
 
 data/
+# Но не игнорировать конкретный файл
+!data/config.docker.inc.php
 
 # Игнорировать временные файлы
 *.tmp
