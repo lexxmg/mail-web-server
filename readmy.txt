@@ -1,0 +1,15 @@
+# Проверить статус Docker сервиса
+sudo systemctl status docker
+
+# Убедиться что Docker включен в автозагрузку
+sudo systemctl is-enabled docker
+
+# Если не включен - включить
+sudo systemctl enable docker
+
+Процесс загрузки:
+
+Система загружается
+Systemd автоматически запускает Docker демон
+Docker проверяет политики restart у контейнеров
+Контейнеры с restart: unless-stopped запускаются автоматически
